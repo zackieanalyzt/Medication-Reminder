@@ -7,6 +7,7 @@ from logging_config import setup_logging
 from middleware import CorrelationIdMiddleware, LoggingMiddleware
 from database import engine, Base
 from routers import health
+import models
 
 logger = logging.getLogger(__name__)
 

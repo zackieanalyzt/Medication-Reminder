@@ -47,7 +47,11 @@ def upgrade() -> None:
             full_name_th TEXT NOT NULL,
             age INT,
             gender gender_enum,
-            created_at TIMESTAMP DEFAULT NOW()
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW(),
+            deleted_at TIMESTAMP,
+            created_by VARCHAR(100),
+            updated_by VARCHAR(100)
         );
         COMMENT ON TABLE patients IS 'ข้อมูลผู้ป่วย';
     """)
@@ -64,7 +68,11 @@ def upgrade() -> None:
             blister_front_url TEXT,
             blister_back_url TEXT,
             note_th TEXT,
-            created_at TIMESTAMP DEFAULT NOW()
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW(),
+            deleted_at TIMESTAMP,
+            created_by VARCHAR(100),
+            updated_by VARCHAR(100)
         );
     """)
 
@@ -77,7 +85,11 @@ def upgrade() -> None:
             end_date DATE,
             stop_condition_th TEXT,
             is_active BOOLEAN DEFAULT TRUE,
-            created_at TIMESTAMP DEFAULT NOW()
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW(),
+            deleted_at TIMESTAMP,
+            created_by VARCHAR(100),
+            updated_by VARCHAR(100)
         );
     """)
 
@@ -93,7 +105,11 @@ def upgrade() -> None:
             quantity_dispensed NUMERIC(10,2),
             administration_method_th TEXT NOT NULL,
             instruction_th TEXT,
-            created_at TIMESTAMP DEFAULT NOW()
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW(),
+            deleted_at TIMESTAMP,
+            created_by VARCHAR(100),
+            updated_by VARCHAR(100)
         );
     """)
 
@@ -103,7 +119,8 @@ def upgrade() -> None:
             course_item_id BIGINT NOT NULL REFERENCES course_items(id) ON DELETE CASCADE,
             time_of_day TIME NOT NULL,
             meal_type meal_type_enum,
-            created_at TIMESTAMP DEFAULT NOW()
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW()
         );
     """)
 
@@ -114,7 +131,9 @@ def upgrade() -> None:
             scheduled_time TIMESTAMP,
             taken_at TIMESTAMP,
             status log_status_enum,
-            note_th TEXT
+            note_th TEXT,
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW()
         );
     """)
 
@@ -123,6 +142,8 @@ def upgrade() -> None:
         CREATE INDEX idx_course ON course_items(course_id);
         CREATE INDEX idx_schedule_time ON dose_schedules(time_of_day);
         CREATE INDEX idx_logs_time ON medication_logs(scheduled_time);
+        CREATE INDEX idx_logs_course_item_scheduled ON medication_logs(course_item_id, scheduled_time);
+        CREATE INDEX idx_logs_status_scheduled ON medication_logs(status, scheduled_time);
     """)
 
     op.execute("""
@@ -139,21 +160,27 @@ def upgrade() -> None:
         CREATE TABLE dosage_forms (
             id SERIAL PRIMARY KEY,
             code TEXT UNIQUE NOT NULL,
-            name_th TEXT NOT NULL
+            name_th TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW()
         );
         COMMENT ON TABLE dosage_forms IS 'รูปแบบยา';
 
         CREATE TABLE units (
             id SERIAL PRIMARY KEY,
             code TEXT UNIQUE NOT NULL,
-            name_th TEXT NOT NULL
+            name_th TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW()
         );
         COMMENT ON TABLE units IS 'หน่วยของยา';
 
         CREATE TABLE administration_methods (
             id SERIAL PRIMARY KEY,
             code TEXT UNIQUE NOT NULL,
-            name_th TEXT NOT NULL
+            name_th TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW()
         );
         COMMENT ON TABLE administration_methods IS 'วิธีใช้ยา';
     """)
@@ -201,7 +228,9 @@ def upgrade() -> None:
         CREATE TABLE frequency_presets (
             id SERIAL PRIMARY KEY,
             times_per_day INT,
-            description_th TEXT
+            description_th TEXT,
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW()
         );
 
         INSERT INTO frequency_presets (times_per_day, description_th) VALUES
