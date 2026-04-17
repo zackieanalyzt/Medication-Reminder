@@ -1,0 +1,137 @@
+{
+  "dashboard": {
+    "title": "Medication Reminder Application",
+    "tags": ["medication-reminder", "health", "monitoring"],
+    "timezone": "UTC",
+    "panels": [
+      {
+        "title": "Request Rate (per minute)",
+        "targets": [
+          {
+            "expr": "rate(app_requests_total[1m])"
+          }
+        ]
+      },
+      {
+        "title": "API Response Time (p95)",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(app_request_duration_seconds_bucket[5m]))"
+          }
+        ]
+      },
+      {
+        "title": "5xx Error Rate",
+        "targets": [
+          {
+            "expr": "rate(app_requests_total{status=~\"5..\"}[5m])"
+          }
+        ]
+      },
+      {
+        "title": "Medication Notifications Sent",
+        "targets": [
+          {
+            "expr": "rate(medication_notifications_total{status=\"sent\"}[5m])"
+          }
+        ]
+      },
+      {
+        "title": "Medication Notification Failures",
+        "targets": [
+          {
+            "expr": "rate(medication_notifications_total{status=\"failed\"}[5m])"
+          }
+        ]
+      },
+      {
+        "title": "Notification Latency (p95)",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(medication_notifications_latency_seconds_bucket[5m]))"
+          }
+        ]
+      },
+      {
+        "title": "Scheduler Job Success Rate",
+        "targets": [
+          {
+            "expr": "rate(medication_scheduler_jobs_total{status=\"success\"}[5m]) / rate(medication_scheduler_jobs_total[5m])"
+          }
+        ]
+      },
+      {
+        "title": "Scheduler Job Duration (p95)",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(medication_scheduler_jobs_seconds_bucket[5m]))"
+          }
+        ]
+      },
+      {
+        "title": "Pending Medications",
+        "targets": [
+          {
+            "expr": "medication_scheduler_pending_count"
+          }
+        ]
+      },
+      {
+        "title": "Telegram API Request Rate",
+        "targets": [
+          {
+            "expr": "rate(telegram_api_requests_total[5m])"
+          }
+        ]
+      },
+      {
+        "title": "Telegram API Failure Rate",
+        "targets": [
+          {
+            "expr": "rate(telegram_api_requests_total{status=\"failure\"}[5m]) / rate(telegram_api_requests_total[5m])"
+          }
+        ]
+      },
+      {
+        "title": "Circuit Breaker State",
+        "targets": [
+          {
+            "expr": "telegram_circuit_breaker_state"
+          }
+        ]
+      },
+      {
+        "title": "Database Query Rate",
+        "targets": [
+          {
+            "expr": "rate(database_queries_total[5m])"
+          }
+        ]
+      },
+      {
+        "title": "Database Query Latency (p95)",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(database_query_duration_seconds_bucket[5m]))"
+          }
+        ]
+      },
+      {
+        "title": "Failed Notifications in DLQ",
+        "targets": [
+          {
+            "expr": "failed_notifications_dlq_size"
+          }
+        ]
+      },
+      {
+        "title": "Medication Adherence by Patient",
+        "targets": [
+          {
+            "expr": "medication_adherence_rate"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,149 @@
+groups:
+  - name: medication_reminder_alerts
+    interval: 30s
+    rules:
+      # Scheduler health
+      - alert: SchedulerNotRunning
+        expr: (time() - scheduler_heartbeat_timestamp) > 300
+        for: 5m
+        labels:
+          severity: critical
+          component: scheduler
+        annotations:
+          summary: "Scheduler has not run in the last 5 minutes"
+          description: "The medication scheduler appears to be stuck or not running"
+
+      # Notification failures
+      - alert: HighNotificationFailureRate
+        expr: |
+          (rate(medication_notifications_total{status="failed"}[5m]) /
+           rate(medication_notifications_total[5m])) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+          component: notifications
+        annotations:
+          summary: "Medication notification failure rate > 10%"
+          description: "{{ $value | humanizePercentage }} of notifications are failing"
+
+      - alert: NoNotificationsSent
+        expr: rate(medication_notifications_total[5m]) == 0
+        for: 15m
+        labels:
+          severity: warning
+          component: notifications
+        annotations:
+          summary: "No medication notifications sent in last 5 minutes"
+          description: "Check if scheduler is running and medications are due"
+
+      # Circuit breaker
+      - alert: TelegramCircuitBreakerOpen
+        expr: telegram_circuit_breaker_state == 1
+        for: 2m
+        labels:
+          severity: warning
+          component: telegram
+        annotations:
+          summary: "Telegram API circuit breaker is open"
+          description: "Telegram service is failing. Current failure count: {{ $value }}"
+
+      - alert: TelegramHighFailureRate
+        expr: |
+          (rate(telegram_api_requests_total{status="failure"}[5m]) /
+           rate(telegram_api_requests_total[5m])) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+          component: telegram
+        annotations:
+          summary: "Telegram API failure rate > 20%"
+          description: "{{ $value | humanizePercentage }} of Telegram API calls are failing"
+
+      # Database health
+      - alert: DatabaseConnectionFailure
+        expr: rate(database_queries_total{status="failure"}[5m]) > 0
+        for: 2m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "Database connection failures detected"
+          description: "{{ $value }} database query failures in last 5 minutes"
+
+      - alert: DatabaseQuerySlowness
+        expr: |
+          histogram_quantile(0.95, rate(database_query_duration_seconds_bucket[5m])) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "Database queries are slow (p95 > 1s)"
+          description: "95th percentile query duration: {{ $value }}s"
+
+      # Failed notifications DLQ
+      - alert: FailedNotificationsDLQBacklog
+        expr: failed_notifications_dlq_size > 100
+        for: 10m
+        labels:
+          severity: warning
+          component: notifications
+        annotations:
+          summary: "Large backlog in failed notifications DLQ"
+          description: "{{ $value }} notifications in dead letter queue"
+
+      - alert: FailedNotificationsDLQCritical
+        expr: failed_notifications_dlq_size > 1000
+        for: 5m
+        labels:
+          severity: critical
+          component: notifications
+        annotations:
+          summary: "Critical: Massive backlog in failed notifications"
+          description: "{{ $value }} notifications failing - immediate attention needed"
+
+      # API performance
+      - alert: APIHighErrorRate
+        expr: |
+          (rate(app_requests_total{status=~"5.."}[5m]) /
+           rate(app_requests_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "API 5xx error rate > 5%"
+          description: "{{ $value | humanizePercentage }} of API requests are returning 5xx errors"
+
+      - alert: APIHighResponseTime
+        expr: |
+          histogram_quantile(0.95, rate(app_request_duration_seconds_bucket[5m])) > 5.0
+        for: 5m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "API response times are high (p95 > 5s)"
+          description: "95th percentile response time: {{ $value }}s"
+
+      # Medication adherence
+      - alert: LowMedicationAdherence
+        expr: medication_adherence_rate < 50
+        for: 1h
+        labels:
+          severity: info
+          component: adherence
+        annotations:
+          summary: "Low medication adherence detected"
+          description: "Patient {{ $labels.patient_id }} has <50% adherence rate"
+
+      # System health
+      - alert: HighExceptionRate
+        expr: rate(app_exceptions_total[5m]) > 1
+        for: 5m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "High application exception rate (>1 per second)"
+          description: "{{ $value }} exceptions per second"
