@@ -1,0 +1,34 @@
+[run]
+source = .
+omit =
+    */tests/*
+    */venv/*
+    */__pycache__/*
+    */site-packages/*
+    alembic/*
+    setup.py
+
+[report]
+precision = 2
+show_missing = True
+skip_covered = False
+
+exclude_lines =
+    pragma: no cover
+    def __repr__
+    def __str__
+    raise AssertionError
+    raise NotImplementedError
+    if __name__ == .__main__.:
+    if TYPE_CHECKING:
+    @abstractmethod
+    @abstractproperty
+    @abc.abstractmethod
+    @abc.abstractproperty
+    if self.debug:
+    if settings.DEBUG
+    if logger.isEnabledFor
+    if typing.TYPE_CHECKING:
+
+[html]
+directory = htmlcov
