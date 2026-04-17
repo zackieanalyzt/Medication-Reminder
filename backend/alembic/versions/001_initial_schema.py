@@ -241,5 +241,34 @@ def upgrade() -> None:
     """)
 
 
+    op.execute("""
+        CREATE TABLE failed_notifications (
+            id BIGSERIAL PRIMARY KEY,
+            medication_log_id BIGINT NOT NULL,
+            course_item_id BIGINT NOT NULL,
+            telegram_message_id BIGINT,
+            status VARCHAR(50) NOT NULL,
+            error_message TEXT,
+            retry_count INT DEFAULT 0,
+            last_retry_at TIMESTAMP,
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW()
+        );
+        CREATE INDEX idx_failed_notif_log ON failed_notifications(medication_log_id);
+        CREATE INDEX idx_failed_notif_status ON failed_notifications(status);
+    """)
+
+    op.execute("""
+        CREATE TABLE scheduler_heartbeat (
+            id BIGSERIAL PRIMARY KEY,
+            scheduler_name VARCHAR(100) UNIQUE NOT NULL,
+            last_run TIMESTAMP,
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW()
+        );
+        CREATE INDEX idx_scheduler_heartbeat_name ON scheduler_heartbeat(scheduler_name);
+    """)
+
+
 def downgrade() -> None:
     op.execute("DROP SCHEMA medication_reminder CASCADE;")

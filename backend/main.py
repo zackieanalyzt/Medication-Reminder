@@ -6,7 +6,8 @@ from config import settings
 from logging_config import setup_logging
 from middleware import CorrelationIdMiddleware, LoggingMiddleware
 from database import engine, Base
-from routers import health, patients, medications, courses, logs, reference
+from routers import health, patients, medications, courses, logs, reference, telegram, adherence
+from background_scheduler import start_scheduler, stop_scheduler
 import models
 
 logger = logging.getLogger(__name__)
@@ -16,8 +17,10 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     logger.info(f"Starting {settings.app_name}")
     Base.metadata.create_all(bind=engine)
+    start_scheduler()
     yield
     logger.info(f"Shutting down {settings.app_name}")
+    stop_scheduler()
 
 
 app = FastAPI(
@@ -38,6 +41,8 @@ app.include_router(medications.router)
 app.include_router(courses.router)
 app.include_router(logs.router)
 app.include_router(reference.router)
+app.include_router(telegram.router)
+app.include_router(adherence.router)
 
 
 @app.on_event("startup")
