@@ -209,7 +209,7 @@ const submitForm = async () => {
 
   try {
     if (isEditMode && medicationId) {
-      await patientMedicationsApi.update(medicationId, form)
+      await patientMedicationsApi.update(patientId, medicationId, form)
     } else {
       await patientMedicationsApi.create(patientId, form as any)
     }
@@ -224,7 +224,7 @@ const submitForm = async () => {
 onMounted(async () => {
   if (isEditMode && medicationId) {
     try {
-      const response = await patientMedicationsApi.get(medicationId)
+      const response = await patientMedicationsApi.get(patientId, medicationId)
       const data = response.data
       form.medication_name_th = data.medication_name_th
       form.strength = data.strength

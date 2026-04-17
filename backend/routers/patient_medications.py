@@ -12,11 +12,11 @@ from schemas.patient_medication import (
 from typing import Optional
 from datetime import datetime, timedelta
 
-router = APIRouter(prefix="/api/v1", tags=["patient-medications"])
+router = APIRouter(prefix="/api/v1/patients", tags=["patient-medications"])
 logger = logging.getLogger(__name__)
 
 
-@router.get("/patients/{patient_id}/medications", response_model=dict)
+@router.get("/{patient_id}/medications", response_model=dict)
 async def list_patient_medications(
     patient_id: int,
     db: Session = Depends(get_db),
@@ -42,7 +42,7 @@ async def list_patient_medications(
     }
 
 
-@router.post("/patients/{patient_id}/medications", response_model=PatientMedicationResponse, status_code=201)
+@router.post("/{patient_id}/medications", response_model=PatientMedicationResponse, status_code=201)
 async def create_patient_medication(
     patient_id: int,
     med: PatientMedicationCreate,
@@ -69,12 +69,17 @@ async def create_patient_medication(
     return PatientMedicationResponse.model_validate(db_med)
 
 
-@router.get("/medications/{medication_id}", response_model=PatientMedicationResponse)
-async def get_medication(medication_id: int, db: Session = Depends(get_db)):
-    """Get a specific medication."""
+@router.get("/{patient_id}/medications/{medication_id}", response_model=PatientMedicationResponse)
+async def get_medication(
+    patient_id: int,
+    medication_id: int,
+    db: Session = Depends(get_db)
+):
+    """Get a specific medication for a patient."""
     med = db.query(PatientMedication).filter(
         and_(
             PatientMedication.id == medication_id,
+            PatientMedication.patient_id == patient_id,
             PatientMedication.deleted_at.is_(None)
         )
     ).first()
@@ -85,8 +90,9 @@ async def get_medication(medication_id: int, db: Session = Depends(get_db)):
     return PatientMedicationResponse.model_validate(med)
 
 
-@router.put("/medications/{medication_id}", response_model=PatientMedicationResponse)
+@router.put("/{patient_id}/medications/{medication_id}", response_model=PatientMedicationResponse)
 async def update_medication(
+    patient_id: int,
     medication_id: int,
     med: PatientMedicationUpdate,
     db: Session = Depends(get_db),
@@ -95,6 +101,7 @@ async def update_medication(
     db_med = db.query(PatientMedication).filter(
         and_(
             PatientMedication.id == medication_id,
+            PatientMedication.patient_id == patient_id,
             PatientMedication.deleted_at.is_(None)
         )
     ).first()
@@ -110,12 +117,17 @@ async def update_medication(
     return PatientMedicationResponse.model_validate(db_med)
 
 
-@router.delete("/medications/{medication_id}", status_code=204)
-async def delete_medication(medication_id: int, db: Session = Depends(get_db)):
+@router.delete("/{patient_id}/medications/{medication_id}", status_code=204)
+async def delete_medication(
+    patient_id: int,
+    medication_id: int,
+    db: Session = Depends(get_db)
+):
     """Soft delete a medication."""
     db_med = db.query(PatientMedication).filter(
         and_(
             PatientMedication.id == medication_id,
+            PatientMedication.patient_id == patient_id,
             PatientMedication.deleted_at.is_(None)
         )
     ).first()

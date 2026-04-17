@@ -38,15 +38,15 @@ export const patientMedicationsApi = {
   list: (patientId: number, skip = 0, limit = 50) =>
     api.get(`/patients/${patientId}/medications`, { params: { skip, limit } }),
 
-  get: (medicationId: number) =>
-    api.get(`/medications/${medicationId}`),
+  get: (patientId: number, medicationId: number) =>
+    api.get(`/patients/${patientId}/medications/${medicationId}`),
 
   create: (patientId: number, data: PatientMedicationCreate) =>
     api.post(`/patients/${patientId}/medications`, data),
 
-  update: (medicationId: number, data: Partial<PatientMedicationCreate>) =>
-    api.put(`/medications/${medicationId}`, data),
+  update: (patientId: number, medicationId: number, data: Partial<PatientMedicationCreate>) =>
+    api.put(`/patients/${patientId}/medications/${medicationId}`, data),
 
-  delete: (medicationId: number) =>
-    api.delete(`/medications/${medicationId}`),
+  delete: (patientId: number, medicationId: number) =>
+    api.delete(`/patients/${patientId}/medications/${medicationId}`),
 }
