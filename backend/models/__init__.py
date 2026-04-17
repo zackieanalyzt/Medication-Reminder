@@ -5,6 +5,7 @@ from .course import MedicationCourse, CourseItem, AdministrationMethod
 from .schedule import DoseSchedule, FrequencyPreset
 from .log import MedicationLog
 from .notification import FailedNotification, SchedulerHeartbeat
+from .telegram_user import TelegramUser, UserTypeEnum
 
 __all__ = [
     "Patient",
@@ -23,4 +24,6 @@ __all__ = [
     "MedicationLog",
     "FailedNotification",
     "SchedulerHeartbeat",
+    "TelegramUser",
+    "UserTypeEnum",
 ]

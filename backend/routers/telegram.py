@@ -4,11 +4,46 @@ from fastapi import APIRouter, Depends, HTTPException, Header, Request
 from sqlalchemy.orm import Session
 from database import get_db
 from services.telegram import telegram_service
-from models import MedicationLog
+from models import MedicationLog, TelegramUser, PatientMedication
 from models.log import LogStatusEnum
+from schemas.telegram_user import TelegramUserCreate, TelegramUserResponse
+from sqlalchemy import and_
 
 router = APIRouter(prefix="/api/v1/telegram", tags=["telegram"])
 logger = logging.getLogger(__name__)
+
+
+@router.post("/register", response_model=TelegramUserResponse, status_code=201)
+async def register_telegram_user(
+    data: TelegramUserCreate,
+    db: Session = Depends(get_db),
+):
+    """Register a Telegram user (patient or family member)."""
+    existing = db.query(TelegramUser).filter(
+        TelegramUser.chat_id == data.chat_id
+    ).first()
+
+    if existing:
+        raise HTTPException(status_code=400, detail="Telegram user already registered")
+
+    db_user = TelegramUser(**data.model_dump())
+    db.add(db_user)
+    db.commit()
+    db.refresh(db_user)
+    logger.info(f"Registered Telegram user {db_user.id} for patient {data.patient_id}")
+    return TelegramUserResponse.model_validate(db_user)
+
+
+@router.get("/users/{patient_id}", response_model=list[TelegramUserResponse])
+async def list_telegram_users(
+    patient_id: int,
+    db: Session = Depends(get_db),
+):
+    """List all Telegram users for a patient (patient and family)."""
+    users = db.query(TelegramUser).filter(
+        TelegramUser.patient_id == patient_id
+    ).all()
+    return [TelegramUserResponse.model_validate(u) for u in users]
 
 
 @router.post("/webhook")
