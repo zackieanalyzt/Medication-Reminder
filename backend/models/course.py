@@ -44,7 +44,7 @@ class MedicationCourse(Base, AuditMixin):
     stop_condition_th = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
 
-    patient = relationship("Patient", back_populates="courses")
+    patient = relationship("Patient")
     course_items = relationship("CourseItem", back_populates="course", cascade="all, delete-orphan")
 
     def __repr__(self):
@@ -71,7 +71,6 @@ class CourseItem(Base, AuditMixin):
     medication = relationship("Medication", back_populates="course_items")
     administration_method = relationship("AdministrationMethod", back_populates="course_items")
     dose_schedules = relationship("DoseSchedule", back_populates="course_item", cascade="all, delete-orphan")
-    medication_logs = relationship("MedicationLog", back_populates="course_item", cascade="all, delete-orphan")
 
     def __repr__(self):
         return f"<CourseItem(id={self.id}, course_id={self.course_id})>"

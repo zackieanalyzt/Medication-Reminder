@@ -1,5 +1,6 @@
 from .patient import Patient
 from .medication import Medication, DosageForm, Unit
+from .patient_medication import PatientMedication, DoseTime, MedicationImage, MealTypeEnum
 from .course import MedicationCourse, CourseItem, AdministrationMethod
 from .schedule import DoseSchedule, FrequencyPreset
 from .log import MedicationLog
@@ -10,6 +11,10 @@ __all__ = [
     "Medication",
     "DosageForm",
     "Unit",
+    "PatientMedication",
+    "DoseTime",
+    "MedicationImage",
+    "MealTypeEnum",
     "MedicationCourse",
     "CourseItem",
     "AdministrationMethod",

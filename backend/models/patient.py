@@ -19,7 +19,7 @@ class Patient(Base, AuditMixin):
     age = Column(Integer, nullable=True)
     gender = Column(SQLEnum(GenderEnum), nullable=True)
 
-    courses = relationship("MedicationCourse", back_populates="patient", cascade="all, delete-orphan")
+    medications = relationship("PatientMedication", back_populates="patient", cascade="all, delete-orphan")
 
     def __repr__(self):
         return f"<Patient(id={self.id}, full_name_th={self.full_name_th})>"

@@ -6,7 +6,7 @@ from config import settings
 from logging_config import setup_logging
 from middleware import CorrelationIdMiddleware, LoggingMiddleware
 from database import engine, Base
-from routers import health, patients, medications, courses, logs, reference, telegram, adherence, failed_notifications, metrics
+from routers import health, patients, medications, patient_medications, logs, reference, telegram, adherence, failed_notifications, metrics
 from background_scheduler import start_scheduler, stop_scheduler
 from database_health import init_db_connection, shutdown_db_connection
 from error_handlers import register_error_handlers
@@ -44,7 +44,7 @@ setup_logging()
 app.include_router(health.router)
 app.include_router(patients.router)
 app.include_router(medications.router)
-app.include_router(courses.router)
+app.include_router(patient_medications.router)
 app.include_router(logs.router)
 app.include_router(reference.router)
 app.include_router(telegram.router)
