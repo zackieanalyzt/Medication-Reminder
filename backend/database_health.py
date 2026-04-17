@@ -2,6 +2,7 @@ import logging
 from datetime import datetime, timedelta
 from sqlalchemy.exc import SQLAlchemyError, OperationalError
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 from database import SessionLocal, engine
 
 logger = logging.getLogger(__name__)
@@ -21,7 +22,7 @@ class DatabaseHealthCheck:
         """Test database connection."""
         try:
             with SessionLocal() as db:
-                db.execute("SELECT 1")
+                db.execute(text("SELECT 1"))
             self.is_healthy = True
             self.consecutive_failures = 0
             self.last_check = datetime.utcnow()

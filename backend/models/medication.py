@@ -11,7 +11,7 @@ class DosageForm(Base, TimestampMixin):
     code = Column(String, unique=True, nullable=False)
     name_th = Column(String, nullable=False)
 
-    medications = relationship("Medication", back_populates="dosage_form")
+    medications = relationship("Medication", back_populates="dosage_form_rel")
 
     def __repr__(self):
         return f"<DosageForm(code={self.code}, name_th={self.name_th})>"
@@ -25,7 +25,7 @@ class Unit(Base, TimestampMixin):
     code = Column(String, unique=True, nullable=False)
     name_th = Column(String, nullable=False)
 
-    medications = relationship("Medication", back_populates="unit")
+    medications = relationship("Medication", back_populates="unit_rel")
 
     def __repr__(self):
         return f"<Unit(code={self.code}, name_th={self.name_th})>"

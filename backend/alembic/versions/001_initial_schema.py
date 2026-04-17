@@ -15,10 +15,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute("""
-        CREATE SCHEMA IF NOT EXISTS medication_reminder;
-        SET search_path TO medication_reminder;
-    """)
+    op.execute("CREATE SCHEMA IF NOT EXISTS medication_reminder;")
 
     op.execute("""
         CREATE TYPE gender_enum AS ENUM ('male', 'female', 'other');
@@ -42,7 +39,7 @@ def upgrade() -> None:
     """)
 
     op.execute("""
-        CREATE TABLE patients (
+        CREATE TABLE medication_reminder.patients (
             id BIGSERIAL PRIMARY KEY,
             full_name_th TEXT NOT NULL,
             age INT,
@@ -53,11 +50,11 @@ def upgrade() -> None:
             created_by VARCHAR(100),
             updated_by VARCHAR(100)
         );
-        COMMENT ON TABLE patients IS 'ข้อมูลผู้ป่วย';
+        COMMENT ON TABLE medication_reminder.patients IS 'ข้อมูลผู้ป่วย';
     """)
 
     op.execute("""
-        CREATE TABLE medications (
+        CREATE TABLE medication_reminder.medications (
             id BIGSERIAL PRIMARY KEY,
             name_th TEXT NOT NULL,
             dosage_form TEXT,
@@ -77,9 +74,9 @@ def upgrade() -> None:
     """)
 
     op.execute("""
-        CREATE TABLE medication_courses (
+        CREATE TABLE medication_reminder.medication_courses (
             id BIGSERIAL PRIMARY KEY,
-            patient_id BIGINT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+            patient_id BIGINT NOT NULL REFERENCES medication_reminder.patients(id) ON DELETE CASCADE,
             course_name_th TEXT,
             start_date DATE NOT NULL,
             end_date DATE,
@@ -94,10 +91,10 @@ def upgrade() -> None:
     """)
 
     op.execute("""
-        CREATE TABLE course_items (
+        CREATE TABLE medication_reminder.course_items (
             id BIGSERIAL PRIMARY KEY,
-            course_id BIGINT NOT NULL REFERENCES medication_courses(id) ON DELETE CASCADE,
-            medication_id BIGINT NOT NULL REFERENCES medications(id),
+            course_id BIGINT NOT NULL REFERENCES medication_reminder.medication_courses(id) ON DELETE CASCADE,
+            medication_id BIGINT NOT NULL REFERENCES medication_reminder.medications(id),
             dosing_type dosing_type_enum NOT NULL,
             dose_amount NUMERIC(10,2),
             interval_hours INT,
@@ -114,9 +111,9 @@ def upgrade() -> None:
     """)
 
     op.execute("""
-        CREATE TABLE dose_schedules (
+        CREATE TABLE medication_reminder.dose_schedules (
             id BIGSERIAL PRIMARY KEY,
-            course_item_id BIGINT NOT NULL REFERENCES course_items(id) ON DELETE CASCADE,
+            course_item_id BIGINT NOT NULL REFERENCES medication_reminder.course_items(id) ON DELETE CASCADE,
             time_of_day TIME NOT NULL,
             meal_type meal_type_enum,
             created_at TIMESTAMP DEFAULT NOW(),
@@ -125,9 +122,9 @@ def upgrade() -> None:
     """)
 
     op.execute("""
-        CREATE TABLE medication_logs (
+        CREATE TABLE medication_reminder.medication_logs (
             id BIGSERIAL PRIMARY KEY,
-            course_item_id BIGINT NOT NULL REFERENCES course_items(id) ON DELETE CASCADE,
+            course_item_id BIGINT NOT NULL REFERENCES medication_reminder.course_items(id) ON DELETE CASCADE,
             scheduled_time TIMESTAMP,
             taken_at TIMESTAMP,
             status log_status_enum,
@@ -138,67 +135,67 @@ def upgrade() -> None:
     """)
 
     op.execute("""
-        CREATE INDEX idx_patient ON medication_courses(patient_id);
-        CREATE INDEX idx_course ON course_items(course_id);
-        CREATE INDEX idx_schedule_time ON dose_schedules(time_of_day);
-        CREATE INDEX idx_logs_time ON medication_logs(scheduled_time);
-        CREATE INDEX idx_logs_course_item_scheduled ON medication_logs(course_item_id, scheduled_time);
-        CREATE INDEX idx_logs_status_scheduled ON medication_logs(status, scheduled_time);
+        CREATE INDEX idx_patient ON medication_reminder.medication_courses(patient_id);
+        CREATE INDEX idx_course ON medication_reminder.course_items(course_id);
+        CREATE INDEX idx_schedule_time ON medication_reminder.dose_schedules(time_of_day);
+        CREATE INDEX idx_logs_time ON medication_reminder.medication_logs(scheduled_time);
+        CREATE INDEX idx_logs_course_item_scheduled ON medication_reminder.medication_logs(course_item_id, scheduled_time);
+        CREATE INDEX idx_logs_status_scheduled ON medication_reminder.medication_logs(status, scheduled_time);
     """)
 
     op.execute("""
-        ALTER TABLE course_items
+        ALTER TABLE medication_reminder.course_items
         ADD CONSTRAINT chk_dose_positive
         CHECK (dose_amount IS NULL OR dose_amount > 0);
 
-        ALTER TABLE course_items
+        ALTER TABLE medication_reminder.course_items
         ADD CONSTRAINT chk_interval_positive
         CHECK (interval_hours IS NULL OR interval_hours > 0);
     """)
 
     op.execute("""
-        CREATE TABLE dosage_forms (
+        CREATE TABLE medication_reminder.dosage_forms (
             id SERIAL PRIMARY KEY,
             code TEXT UNIQUE NOT NULL,
             name_th TEXT NOT NULL,
             created_at TIMESTAMP DEFAULT NOW(),
             updated_at TIMESTAMP DEFAULT NOW()
         );
-        COMMENT ON TABLE dosage_forms IS 'รูปแบบยา';
+        COMMENT ON TABLE medication_reminder.dosage_forms IS 'รูปแบบยา';
 
-        CREATE TABLE units (
+        CREATE TABLE medication_reminder.units (
             id SERIAL PRIMARY KEY,
             code TEXT UNIQUE NOT NULL,
             name_th TEXT NOT NULL,
             created_at TIMESTAMP DEFAULT NOW(),
             updated_at TIMESTAMP DEFAULT NOW()
         );
-        COMMENT ON TABLE units IS 'หน่วยของยา';
+        COMMENT ON TABLE medication_reminder.units IS 'หน่วยของยา';
 
-        CREATE TABLE administration_methods (
+        CREATE TABLE medication_reminder.administration_methods (
             id SERIAL PRIMARY KEY,
             code TEXT UNIQUE NOT NULL,
             name_th TEXT NOT NULL,
             created_at TIMESTAMP DEFAULT NOW(),
             updated_at TIMESTAMP DEFAULT NOW()
         );
-        COMMENT ON TABLE administration_methods IS 'วิธีใช้ยา';
+        COMMENT ON TABLE medication_reminder.administration_methods IS 'วิธีใช้ยา';
     """)
 
     op.execute("""
-        ALTER TABLE medications
-        ADD COLUMN dosage_form_id INT REFERENCES dosage_forms(id);
+        ALTER TABLE medication_reminder.medications
+        ADD COLUMN dosage_form_id INT REFERENCES medication_reminder.dosage_forms(id);
 
-        ALTER TABLE medications
-        ADD COLUMN unit_id INT REFERENCES units(id);
+        ALTER TABLE medication_reminder.medications
+        ADD COLUMN unit_id INT REFERENCES medication_reminder.units(id);
 
-        ALTER TABLE course_items
+        ALTER TABLE medication_reminder.course_items
         ADD COLUMN administration_method_id INT
-        REFERENCES administration_methods(id);
+        REFERENCES medication_reminder.administration_methods(id);
     """)
 
     op.execute("""
-        INSERT INTO dosage_forms (code, name_th) VALUES
+        INSERT INTO medication_reminder.dosage_forms (code, name_th) VALUES
         ('tablet', 'ยาเม็ด'),
         ('capsule', 'แคปซูล'),
         ('syrup', 'ยาน้ำ'),
@@ -207,7 +204,7 @@ def upgrade() -> None:
         ('eye_drop', 'ยาหยอดตา'),
         ('inhaler', 'ยาพ่น');
 
-        INSERT INTO units (code, name_th) VALUES
+        INSERT INTO medication_reminder.units (code, name_th) VALUES
         ('tablet', 'เม็ด'),
         ('capsule', 'แคปซูล'),
         ('ml', 'มิลลิลิตร'),
@@ -216,7 +213,7 @@ def upgrade() -> None:
         ('tbsp', 'ช้อนโต๊ะ'),
         ('drop', 'หยด');
 
-        INSERT INTO administration_methods (code, name_th) VALUES
+        INSERT INTO medication_reminder.administration_methods (code, name_th) VALUES
         ('oral', 'รับประทาน'),
         ('topical', 'ทา'),
         ('ophthalmic', 'หยอดตา'),
@@ -225,7 +222,7 @@ def upgrade() -> None:
     """)
 
     op.execute("""
-        CREATE TABLE frequency_presets (
+        CREATE TABLE medication_reminder.frequency_presets (
             id SERIAL PRIMARY KEY,
             times_per_day INT,
             description_th TEXT,
@@ -233,7 +230,7 @@ def upgrade() -> None:
             updated_at TIMESTAMP DEFAULT NOW()
         );
 
-        INSERT INTO frequency_presets (times_per_day, description_th) VALUES
+        INSERT INTO medication_reminder.frequency_presets (times_per_day, description_th) VALUES
         (1, 'วันละ 1 ครั้ง'),
         (2, 'วันละ 2 ครั้ง'),
         (3, 'วันละ 3 ครั้ง'),
@@ -242,7 +239,7 @@ def upgrade() -> None:
 
 
     op.execute("""
-        CREATE TABLE failed_notifications (
+        CREATE TABLE medication_reminder.failed_notifications (
             id BIGSERIAL PRIMARY KEY,
             medication_log_id BIGINT NOT NULL,
             course_item_id BIGINT NOT NULL,
@@ -254,19 +251,19 @@ def upgrade() -> None:
             created_at TIMESTAMP DEFAULT NOW(),
             updated_at TIMESTAMP DEFAULT NOW()
         );
-        CREATE INDEX idx_failed_notif_log ON failed_notifications(medication_log_id);
-        CREATE INDEX idx_failed_notif_status ON failed_notifications(status);
+        CREATE INDEX idx_failed_notif_log ON medication_reminder.failed_notifications(medication_log_id);
+        CREATE INDEX idx_failed_notif_status ON medication_reminder.failed_notifications(status);
     """)
 
     op.execute("""
-        CREATE TABLE scheduler_heartbeat (
+        CREATE TABLE medication_reminder.scheduler_heartbeat (
             id BIGSERIAL PRIMARY KEY,
             scheduler_name VARCHAR(100) UNIQUE NOT NULL,
             last_run TIMESTAMP,
             created_at TIMESTAMP DEFAULT NOW(),
             updated_at TIMESTAMP DEFAULT NOW()
         );
-        CREATE INDEX idx_scheduler_heartbeat_name ON scheduler_heartbeat(scheduler_name);
+        CREATE INDEX idx_scheduler_heartbeat_name ON medication_reminder.scheduler_heartbeat(scheduler_name);
     """)
 
 

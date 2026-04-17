@@ -73,7 +73,6 @@ class MedicationCourseBase(BaseModel):
 
 
 class MedicationCourseCreate(MedicationCourseBase):
-    patient_id: int
     course_items: Optional[List[CourseItemCreate]] = []
 
 
