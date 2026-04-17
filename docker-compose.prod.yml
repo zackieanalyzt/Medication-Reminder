@@ -31,62 +31,7 @@ services:
       retries: 3
       start_period: 5s
 
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: medication-reminder-prometheus-prod
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./backend/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
-      - ./backend/monitoring/alerts.yml:/etc/prometheus/alerts.yml
-      - prometheus_data_prod:/prometheus
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--storage.tsdb.retention.time=30d'
-    networks:
-      - medication-reminder-prod
-    restart: always
-    depends_on:
-      - api
-
-  grafana:
-    image: grafana/grafana:latest
-    container_name: medication-reminder-grafana-prod
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
-      GF_SECURITY_ADMIN_USER: admin
-      GF_INSTALL_PLUGINS: 'grafana-clock-panel,grafana-simple-json-datasource'
-    ports:
-      - "3000:3000"
-    volumes:
-      - grafana_data_prod:/var/lib/grafana
-      - ./backend/monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
-    networks:
-      - medication-reminder-prod
-    restart: always
-    depends_on:
-      - prometheus
-
-  alertmanager:
-    image: prom/alertmanager:latest
-    container_name: medication-reminder-alertmanager-prod
-    ports:
-      - "9093:9093"
-    volumes:
-      - ./backend/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml
-      - alertmanager_data_prod:/alertmanager
-    command:
-      - '--config.file=/etc/alertmanager/alertmanager.yml'
-      - '--storage.path=/alertmanager'
-    networks:
-      - medication-reminder-prod
-    restart: always
-
 volumes:
-  prometheus_data_prod:
-  grafana_data_prod:
-  alertmanager_data_prod:
 
 networks:
   medication-reminder-prod:

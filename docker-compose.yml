@@ -28,42 +28,7 @@ services:
       retries: 3
       start_period: 5s
 
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: medication-reminder-prometheus
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./backend/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
-      - ./backend/monitoring/alerts.yml:/etc/prometheus/alerts.yml
-      - prometheus_data:/prometheus
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-    networks:
-      - medication-reminder
-    depends_on:
-      - api
-
-  grafana:
-    image: grafana/grafana:latest
-    container_name: medication-reminder-grafana
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: admin
-      GF_SECURITY_ADMIN_USER: admin
-    ports:
-      - "3000:3000"
-    volumes:
-      - grafana_data:/var/lib/grafana
-      - ./backend/monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
-    networks:
-      - medication-reminder
-    depends_on:
-      - prometheus
-
 volumes:
-  prometheus_data:
-  grafana_data:
 
 networks:
   medication-reminder:
