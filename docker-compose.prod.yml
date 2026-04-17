@@ -1,26 +1,6 @@
 version: '3.8'
 
 services:
-  postgres:
-    image: postgres:15-alpine
-    container_name: medication-reminder-db-prod
-    environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data_prod:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - medication-reminder-prod
-    restart: always
-
   api:
     build:
       context: .
@@ -41,9 +21,6 @@ services:
       RATE_LIMIT_PERIOD_SECONDS: 60
     ports:
       - "8000:8000"
-    depends_on:
-      postgres:
-        condition: service_healthy
     networks:
       - medication-reminder-prod
     restart: always
@@ -107,7 +84,6 @@ services:
     restart: always
 
 volumes:
-  postgres_data_prod:
   prometheus_data_prod:
   grafana_data_prod:
   alertmanager_data_prod:

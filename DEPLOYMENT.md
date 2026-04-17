@@ -6,6 +6,13 @@ The Medication Reminder application supports deployment across development, stag
 
 ## Local Development
 
+### Prerequisites
+
+- Docker and Docker Compose installed
+- PostgreSQL server running on your network (e.g., `192.168.1.100:5432`)
+- Telegram bot token from @BotFather
+- Network connectivity to PostgreSQL server from Docker containers
+
 ### Quick Start
 
 ```bash
@@ -16,17 +23,22 @@ cd Medication-Reminder
 # Copy environment file
 cp .env.example .env
 
-# Update .env with your Telegram bot token
-# TELEGRAM_BOT_TOKEN=your-token
-# TELEGRAM_WEBHOOK_SECRET=your-secret
+# Update .env with your settings
+# DATABASE_URL=postgresql://user:password@your-postgres-server:5432/medication_reminder
+# TELEGRAM_BOT_TOKEN=your-telegram-token
+# TELEGRAM_WEBHOOK_SECRET=your-webhook-secret
 
-# Start services
+# Start services (API, Prometheus, Grafana only - no PostgreSQL container)
 docker-compose up -d
+
+# Run migrations on existing PostgreSQL
+docker-compose exec api alembic upgrade head
 
 # Access application
 # API: http://localhost:8000
 # Docs: http://localhost:8000/docs
 # Grafana: http://localhost:3000 (admin/admin)
+# Prometheus: http://localhost:9090
 ```
 
 ### Development Workflow
@@ -41,8 +53,33 @@ docker-compose exec api alembic upgrade head
 # Run tests
 docker-compose exec api pytest
 
-# Access database
-docker-compose exec postgres psql -U postgres -d medication_reminder
+# Check database connectivity
+docker-compose exec api python -c "from database import engine; engine.execute('SELECT 1')"
+
+# Access database directly
+psql -h your-postgres-server -U your-user -d medication_reminder
+```
+
+### Troubleshooting Connection Issues
+
+If containers can't connect to your PostgreSQL server:
+
+```bash
+# 1. Check network connectivity from container
+docker-compose exec api ping your-postgres-server
+
+# 2. Verify PostgreSQL is listening on the right interface
+ssh your-postgres-host
+sudo netstat -tulpn | grep 5432
+
+# 3. Check PostgreSQL configuration (postgresql.conf)
+# listen_addresses should include your network or '*'
+
+# 4. Check firewall rules
+# Port 5432 should be open to Docker host
+
+# 5. Test connection with psql inside container
+docker-compose exec api psql -h your-postgres-server -U postgres -d medication_reminder -c "SELECT 1"
 ```
 
 ## Staging Deployment

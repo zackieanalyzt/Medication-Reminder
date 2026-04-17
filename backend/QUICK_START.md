@@ -2,28 +2,53 @@
 
 ## Prerequisites
 
-- Python 3.9+
-- PostgreSQL 12+
+- Python 3.9+ (or Docker)
+- PostgreSQL 12+ (existing server on your network)
 - Telegram Bot Token (from @BotFather)
+- Network connectivity to PostgreSQL server
 
 ## Setup
 
-### 1. Install Dependencies
+### Option 1: Docker (Recommended)
+
 ```bash
+# Copy environment file
+cp ../.env.example .env
+
+# Update .env with your PostgreSQL server details
+# DATABASE_URL=postgresql://user:password@your-postgres-server:5432/medication_reminder
+# TELEGRAM_BOT_TOKEN=your-token
+# TELEGRAM_WEBHOOK_SECRET=your-secret
+
+# Start application (without PostgreSQL container)
+cd ..
+docker-compose up -d api prometheus grafana
+
+# Run migrations
+docker-compose exec api alembic upgrade head
+
+# Access: http://localhost:8000
+```
+
+### Option 2: Local Python Environment
+
+```bash
+# Install dependencies
 cd backend
 python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
-```
 
-### 2. Configure Database
-Update `.env` with your PostgreSQL connection string:
-```
-DATABASE_URL=postgresql://user:password@localhost:5432/medication_reminder
+# Configure database
+cp .env.example .env
+# Edit .env with your PostgreSQL connection string:
+# DATABASE_URL=postgresql://user:password@your-postgres-server:5432/medication_reminder
 ```
 
 ### 3. Run Migrations
+
 ```bash
+# Run all pending migrations
 alembic upgrade head
 ```
 
