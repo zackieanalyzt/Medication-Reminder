@@ -1,0 +1,216 @@
+"""Initial schema from init_db.sql
+
+Revision ID: 001
+Revises:
+Create Date: 2026-04-17 00:00:00.000000
+
+"""
+from alembic import op
+import sqlalchemy as sa
+
+revision = "001"
+down_revision = None
+branch_labels = None
+depends_on = None
+
+
+def upgrade() -> None:
+    op.execute("""
+        CREATE SCHEMA IF NOT EXISTS medication_reminder;
+        SET search_path TO medication_reminder;
+    """)
+
+    op.execute("""
+        CREATE TYPE gender_enum AS ENUM ('male', 'female', 'other');
+        CREATE TYPE dosing_type_enum AS ENUM (
+            'fixed_per_day',
+            'interval_hours',
+            'fixed_time',
+            'prn'
+        );
+        CREATE TYPE meal_type_enum AS ENUM (
+            'before_meal',
+            'after_meal',
+            'bedtime',
+            'custom'
+        );
+        CREATE TYPE log_status_enum AS ENUM (
+            'taken',
+            'skipped',
+            'missed'
+        );
+    """)
+
+    op.execute("""
+        CREATE TABLE patients (
+            id BIGSERIAL PRIMARY KEY,
+            full_name_th TEXT NOT NULL,
+            age INT,
+            gender gender_enum,
+            created_at TIMESTAMP DEFAULT NOW()
+        );
+        COMMENT ON TABLE patients IS 'ข้อมูลผู้ป่วย';
+    """)
+
+    op.execute("""
+        CREATE TABLE medications (
+            id BIGSERIAL PRIMARY KEY,
+            name_th TEXT NOT NULL,
+            dosage_form TEXT,
+            unit TEXT,
+            strength TEXT,
+            route TEXT,
+            image_url TEXT,
+            blister_front_url TEXT,
+            blister_back_url TEXT,
+            note_th TEXT,
+            created_at TIMESTAMP DEFAULT NOW()
+        );
+    """)
+
+    op.execute("""
+        CREATE TABLE medication_courses (
+            id BIGSERIAL PRIMARY KEY,
+            patient_id BIGINT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+            course_name_th TEXT,
+            start_date DATE NOT NULL,
+            end_date DATE,
+            stop_condition_th TEXT,
+            is_active BOOLEAN DEFAULT TRUE,
+            created_at TIMESTAMP DEFAULT NOW()
+        );
+    """)
+
+    op.execute("""
+        CREATE TABLE course_items (
+            id BIGSERIAL PRIMARY KEY,
+            course_id BIGINT NOT NULL REFERENCES medication_courses(id) ON DELETE CASCADE,
+            medication_id BIGINT NOT NULL REFERENCES medications(id),
+            dosing_type dosing_type_enum NOT NULL,
+            dose_amount NUMERIC(10,2),
+            interval_hours INT,
+            prn_condition_th TEXT,
+            quantity_dispensed NUMERIC(10,2),
+            administration_method_th TEXT NOT NULL,
+            instruction_th TEXT,
+            created_at TIMESTAMP DEFAULT NOW()
+        );
+    """)
+
+    op.execute("""
+        CREATE TABLE dose_schedules (
+            id BIGSERIAL PRIMARY KEY,
+            course_item_id BIGINT NOT NULL REFERENCES course_items(id) ON DELETE CASCADE,
+            time_of_day TIME NOT NULL,
+            meal_type meal_type_enum,
+            created_at TIMESTAMP DEFAULT NOW()
+        );
+    """)
+
+    op.execute("""
+        CREATE TABLE medication_logs (
+            id BIGSERIAL PRIMARY KEY,
+            course_item_id BIGINT NOT NULL REFERENCES course_items(id) ON DELETE CASCADE,
+            scheduled_time TIMESTAMP,
+            taken_at TIMESTAMP,
+            status log_status_enum,
+            note_th TEXT
+        );
+    """)
+
+    op.execute("""
+        CREATE INDEX idx_patient ON medication_courses(patient_id);
+        CREATE INDEX idx_course ON course_items(course_id);
+        CREATE INDEX idx_schedule_time ON dose_schedules(time_of_day);
+        CREATE INDEX idx_logs_time ON medication_logs(scheduled_time);
+    """)
+
+    op.execute("""
+        ALTER TABLE course_items
+        ADD CONSTRAINT chk_dose_positive
+        CHECK (dose_amount IS NULL OR dose_amount > 0);
+
+        ALTER TABLE course_items
+        ADD CONSTRAINT chk_interval_positive
+        CHECK (interval_hours IS NULL OR interval_hours > 0);
+    """)
+
+    op.execute("""
+        CREATE TABLE dosage_forms (
+            id SERIAL PRIMARY KEY,
+            code TEXT UNIQUE NOT NULL,
+            name_th TEXT NOT NULL
+        );
+        COMMENT ON TABLE dosage_forms IS 'รูปแบบยา';
+
+        CREATE TABLE units (
+            id SERIAL PRIMARY KEY,
+            code TEXT UNIQUE NOT NULL,
+            name_th TEXT NOT NULL
+        );
+        COMMENT ON TABLE units IS 'หน่วยของยา';
+
+        CREATE TABLE administration_methods (
+            id SERIAL PRIMARY KEY,
+            code TEXT UNIQUE NOT NULL,
+            name_th TEXT NOT NULL
+        );
+        COMMENT ON TABLE administration_methods IS 'วิธีใช้ยา';
+    """)
+
+    op.execute("""
+        ALTER TABLE medications
+        ADD COLUMN dosage_form_id INT REFERENCES dosage_forms(id);
+
+        ALTER TABLE medications
+        ADD COLUMN unit_id INT REFERENCES units(id);
+
+        ALTER TABLE course_items
+        ADD COLUMN administration_method_id INT
+        REFERENCES administration_methods(id);
+    """)
+
+    op.execute("""
+        INSERT INTO dosage_forms (code, name_th) VALUES
+        ('tablet', 'ยาเม็ด'),
+        ('capsule', 'แคปซูล'),
+        ('syrup', 'ยาน้ำ'),
+        ('cream', 'ยาครีม'),
+        ('ointment', 'ยาขี้ผึ้ง'),
+        ('eye_drop', 'ยาหยอดตา'),
+        ('inhaler', 'ยาพ่น');
+
+        INSERT INTO units (code, name_th) VALUES
+        ('tablet', 'เม็ด'),
+        ('capsule', 'แคปซูล'),
+        ('ml', 'มิลลิลิตร'),
+        ('cc', 'ซีซี'),
+        ('tsp', 'ช้อนชา'),
+        ('tbsp', 'ช้อนโต๊ะ'),
+        ('drop', 'หยด');
+
+        INSERT INTO administration_methods (code, name_th) VALUES
+        ('oral', 'รับประทาน'),
+        ('topical', 'ทา'),
+        ('ophthalmic', 'หยอดตา'),
+        ('inhalation', 'พ่น'),
+        ('nasal', 'พ่นจมูก');
+    """)
+
+    op.execute("""
+        CREATE TABLE frequency_presets (
+            id SERIAL PRIMARY KEY,
+            times_per_day INT,
+            description_th TEXT
+        );
+
+        INSERT INTO frequency_presets (times_per_day, description_th) VALUES
+        (1, 'วันละ 1 ครั้ง'),
+        (2, 'วันละ 2 ครั้ง'),
+        (3, 'วันละ 3 ครั้ง'),
+        (4, 'วันละ 4 ครั้ง');
+    """)
+
+
+def downgrade() -> None:
+    op.execute("DROP SCHEMA medication_reminder CASCADE;")

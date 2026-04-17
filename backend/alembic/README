@@ -1,0 +1,25 @@
+# Medication Reminder Database Migrations
+
+This directory contains all database migrations using Alembic.
+
+## Usage
+
+### Create a new migration
+```
+alembic revision --autogenerate -m "Description of changes"
+```
+
+### Apply migrations
+```
+alembic upgrade head
+```
+
+### Rollback
+```
+alembic downgrade -1
+```
+
+### Check migration history
+```
+alembic history
+```
