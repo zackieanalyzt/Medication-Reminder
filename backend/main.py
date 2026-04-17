@@ -6,7 +6,7 @@ from config import settings
 from logging_config import setup_logging
 from middleware import CorrelationIdMiddleware, LoggingMiddleware
 from database import engine, Base
-from routers import health
+from routers import health, patients, medications, courses, logs, reference
 import models
 
 logger = logging.getLogger(__name__)
@@ -32,7 +32,12 @@ app.add_middleware(CorrelationIdMiddleware)
 
 setup_logging()
 
-app.include_router(health.router, tags=["Health"])
+app.include_router(health.router)
+app.include_router(patients.router)
+app.include_router(medications.router)
+app.include_router(courses.router)
+app.include_router(logs.router)
+app.include_router(reference.router)
 
 
 @app.on_event("startup")
