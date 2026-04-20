@@ -1,11 +1,11 @@
-from sqlalchemy import Column, BigInteger, Integer, String, ForeignKey
+from sqlalchemy import Column, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship
-from models.base import Base, AuditMixin, TimestampMixin
+from models.base import Base, AuditMixin, TimestampMixin, BIGINT_PRIMARY_KEY, qualified_table_name, table_args_with_schema
 
 
 class DosageForm(Base, TimestampMixin):
     __tablename__ = "dosage_forms"
-    __table_args__ = ({"schema": "medication_reminder"},)
+    __table_args__ = table_args_with_schema()
 
     id = Column(Integer, primary_key=True)
     code = Column(String, unique=True, nullable=False)
@@ -19,7 +19,7 @@ class DosageForm(Base, TimestampMixin):
 
 class Unit(Base, TimestampMixin):
     __tablename__ = "units"
-    __table_args__ = ({"schema": "medication_reminder"},)
+    __table_args__ = table_args_with_schema()
 
     id = Column(Integer, primary_key=True)
     code = Column(String, unique=True, nullable=False)
@@ -33,9 +33,9 @@ class Unit(Base, TimestampMixin):
 
 class Medication(Base, AuditMixin):
     __tablename__ = "medications"
-    __table_args__ = ({"schema": "medication_reminder"},)
+    __table_args__ = table_args_with_schema()
 
-    id = Column(BigInteger, primary_key=True)
+    id = Column(BIGINT_PRIMARY_KEY, primary_key=True)
     name_th = Column(String, nullable=False)
     dosage_form = Column(String, nullable=True)
     unit = Column(String, nullable=True)
@@ -45,8 +45,8 @@ class Medication(Base, AuditMixin):
     blister_front_url = Column(String(500), nullable=True)
     blister_back_url = Column(String(500), nullable=True)
     note_th = Column(String, nullable=True)
-    dosage_form_id = Column(Integer, ForeignKey("medication_reminder.dosage_forms.id"), nullable=True)
-    unit_id = Column(Integer, ForeignKey("medication_reminder.units.id"), nullable=True)
+    dosage_form_id = Column(Integer, ForeignKey(qualified_table_name("dosage_forms.id")), nullable=True)
+    unit_id = Column(Integer, ForeignKey(qualified_table_name("units.id")), nullable=True)
 
     dosage_form_rel = relationship("DosageForm", back_populates="medications", foreign_keys=[dosage_form_id])
     unit_rel = relationship("Unit", back_populates="medications", foreign_keys=[unit_id])

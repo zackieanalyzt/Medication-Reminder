@@ -1,6 +1,6 @@
-from sqlalchemy import Column, BigInteger, String, Integer, Enum as SQLEnum
+from sqlalchemy import Column, String, Integer, Enum as SQLEnum
 from sqlalchemy.orm import relationship
-from models.base import Base, AuditMixin
+from models.base import Base, AuditMixin, BIGINT_PRIMARY_KEY, table_args_with_schema
 import enum
 
 
@@ -12,9 +12,9 @@ class GenderEnum(str, enum.Enum):
 
 class Patient(Base, AuditMixin):
     __tablename__ = "patients"
-    __table_args__ = ({"schema": "medication_reminder"},)
+    __table_args__ = table_args_with_schema()
 
-    id = Column(BigInteger, primary_key=True)
+    id = Column(BIGINT_PRIMARY_KEY, primary_key=True)
     full_name_th = Column(String, nullable=False)
     age = Column(Integer, nullable=True)
     gender = Column(SQLEnum(GenderEnum), nullable=True)

@@ -1,8 +1,24 @@
 from datetime import datetime
-from sqlalchemy import Column, DateTime, String
+from sqlalchemy import BigInteger, Column, DateTime, Integer, String
 from sqlalchemy.orm import declarative_base
+from config import settings
 
 Base = declarative_base()
+
+DATABASE_SCHEMA = None if settings.database_url.startswith("sqlite") else "medication_reminder"
+BIGINT_PRIMARY_KEY = BigInteger().with_variant(Integer, "sqlite")
+
+
+def table_args_with_schema():
+    if DATABASE_SCHEMA:
+        return {"schema": DATABASE_SCHEMA}
+    return {}
+
+
+def qualified_table_name(name: str) -> str:
+    if DATABASE_SCHEMA:
+        return f"{DATABASE_SCHEMA}.{name}"
+    return name
 
 
 class TimestampMixin:

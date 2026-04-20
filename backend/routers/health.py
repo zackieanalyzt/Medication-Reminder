@@ -1,5 +1,6 @@
 import logging
 from fastapi import APIRouter, Depends
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 from database import get_db
 
@@ -10,7 +11,7 @@ logger = logging.getLogger(__name__)
 @router.get("/health")
 async def health_check(db: Session = Depends(get_db)):
     try:
-        db.execute("SELECT 1")
+        db.execute(text("SELECT 1"))
         return {
             "status": "healthy",
             "service": "medication-reminder-api",
@@ -29,7 +30,7 @@ async def health_check(db: Session = Depends(get_db)):
 @router.get("/ready")
 async def readiness_check(db: Session = Depends(get_db)):
     try:
-        db.execute("SELECT 1")
+        db.execute(text("SELECT 1"))
         return {
             "status": "ready",
             "service": "medication-reminder-api",

@@ -119,8 +119,27 @@ curl -X POST "https://api.telegram.org/bot<TOKEN>/setWebhook" \
 ngrok http 8000
 
 # Register ngrok URL
-curl -X POST "https://api.telegram.org/bot<TOKEN>/setWebhook" \
-  -d "url=https://your-ngrok-url.ngrok.io/api/v1/telegram/webhook"
+export TELEGRAM_WEBHOOK_URL=https://your-ngrok-url.ngrok.io/api/v1/telegram/webhook
+curl -X POST http://localhost:8000/api/v1/telegram/setup-webhook
+```
+
+### 4. Test Bot Connection
+```bash
+curl http://localhost:8000/api/v1/telegram/status
+```
+
+### 5. Send Test Message
+```bash
+curl -X POST http://localhost:8000/api/v1/telegram/test-message \
+  -H "Content-Type: application/json" \
+  -d '{"chat_id":123456789,"text":"ทดสอบระบบแจ้งเตือนยา"}'
+```
+
+### 6. Link Patient in Telegram Chat
+Open your bot in Telegram and send:
+```text
+/start
+/link 123
 ```
 
 ## Project Structure

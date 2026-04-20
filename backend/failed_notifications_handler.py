@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
 from models import FailedNotification, MedicationLog
-from services.telegram import telegram_service
+from services.scheduler import scheduler_service
 from config import settings
 
 logger = logging.getLogger(__name__)
@@ -45,15 +45,8 @@ class FailedNotificationProcessor:
                 logger.error(f"MedicationLog {failed_notif.medication_log_id} not found")
                 return False
 
-            # Attempt to resend
-            result = await telegram_service.send_message(
-                chat_id=0,  # Would need to track chat_id in logs
-                text=f"Retry: Medication reminder for log {log.id}",
-            )
-
-            if result:
+            if await scheduler_service.send_medication_reminder(self.db, log):
                 failed_notif.status = "resolved"
-                failed_notif.telegram_message_id = result.get("message_id")
                 self.db.add(failed_notif)
                 self.db.commit()
                 logger.info(f"Resolved failed notification {failed_notif.id}")

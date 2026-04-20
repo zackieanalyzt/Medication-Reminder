@@ -57,6 +57,15 @@ All endpoints use `/api/v1` prefix and return JSON responses.
 - `GET /api/v1/reference/administration-methods` - Get all administration methods
 - `GET /api/v1/reference/frequency-presets` - Get all frequency presets
 
+## Telegram
+
+- `GET /api/v1/telegram/status` - Check bot token and fetch bot metadata
+- `POST /api/v1/telegram/setup-webhook` - Register webhook using configured URL or provided body
+- `POST /api/v1/telegram/test-message` - Send a test message to a specific `chat_id`
+- `POST /api/v1/telegram/register` - Register Telegram chat manually
+- `GET /api/v1/telegram/users/{patient_id}` - List Telegram chats linked to a patient
+- `POST /api/v1/telegram/webhook` - Telegram webhook receiver
+
 ## Features
 
 - ✅ API Versioning (`/api/v1/`)

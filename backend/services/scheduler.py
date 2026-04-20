@@ -12,6 +12,7 @@ from models import (
     Medication,
     FailedNotification,
     SchedulerHeartbeat,
+    TelegramUser,
 )
 from services.telegram import telegram_service
 
@@ -52,9 +53,20 @@ class MedicationScheduler:
 
         return missed
 
-    async def send_medication_reminder(
-        self, db: Session, log: MedicationLog, chat_id: int
-    ) -> bool:
+    def get_recipient_chat_ids(self, db: Session, course_item: CourseItem) -> List[int]:
+        """Get all active Telegram recipients for the patient owning this course item."""
+        if not course_item.course:
+            return []
+
+        users = db.query(TelegramUser).filter(
+            and_(
+                TelegramUser.patient_id == course_item.course.patient_id,
+                TelegramUser.is_active.is_(True),
+            )
+        ).all()
+        return [user.chat_id for user in users]
+
+    async def send_medication_reminder(self, db: Session, log: MedicationLog) -> bool:
         """Send medication reminder to patient."""
         try:
             course_item = db.query(CourseItem).filter(
@@ -73,22 +85,33 @@ class MedicationScheduler:
                 logger.error(f"Medication {course_item.medication_id} not found")
                 return False
 
-            message = self._format_reminder_message(medication, course_item, log)
-
-            result = await telegram_service.send_message(
-                chat_id=chat_id,
-                text=message,
-                reply_markup=self._get_reminder_buttons(),
-            )
-
-            if result:
-                telegram_message_id = result.get("message_id")
-                logger.info(f"Reminder sent for log {log.id}, message {telegram_message_id}")
-                return True
-            else:
-                logger.error(f"Failed to send reminder for log {log.id}")
-                self._record_failed_notification(db, log, None, "send_failed")
+            chat_ids = self.get_recipient_chat_ids(db, course_item)
+            if not chat_ids:
+                logger.warning(f"No Telegram recipients configured for course item {course_item.id}")
+                self._record_failed_notification(db, log, None, "no_recipients")
                 return False
+
+            message = self._format_reminder_message(medication, course_item, log)
+            sent_count = 0
+
+            for chat_id in chat_ids:
+                result = await telegram_service.send_message(
+                    chat_id=chat_id,
+                    text=message,
+                    reply_markup=self._get_reminder_buttons(log.id),
+                )
+
+                if result:
+                    telegram_message_id = result.get("message_id")
+                    logger.info(f"Reminder sent for log {log.id}, message {telegram_message_id}, chat {chat_id}")
+                    sent_count += 1
+
+            if sent_count > 0:
+                return True
+
+            logger.error(f"Failed to send reminder for log {log.id}")
+            self._record_failed_notification(db, log, None, "send_failed")
+            return False
 
         except Exception as e:
             logger.error(f"Error sending reminder: {str(e)}")
@@ -140,24 +163,24 @@ class MedicationScheduler:
         return message
 
     @staticmethod
-    def _get_reminder_buttons() -> dict:
+    def _get_reminder_buttons(log_id: int) -> dict:
         """Get inline keyboard buttons for reminder."""
         return {
             "inline_keyboard": [
                 [
                     {
                         "text": "✅ กินแล้ว",
-                        "callback_data": "med_taken",
+                        "callback_data": f"med_taken:{log_id}",
                     },
                     {
                         "text": "⏭️ เลื่อนไป 30 นาที",
-                        "callback_data": "med_snooze_30",
+                        "callback_data": f"med_snooze:{log_id}:30",
                     },
                 ],
                 [
                     {
                         "text": "❌ ข้ามไป",
-                        "callback_data": "med_skip",
+                        "callback_data": f"med_skip:{log_id}",
                     },
                 ],
             ]

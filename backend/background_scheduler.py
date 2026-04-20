@@ -21,7 +21,7 @@ def medication_reminder_job():
         logger.info(f"Found {len(pending)} pending medications")
 
         for log in pending:
-            asyncio.run(scheduler_service.send_medication_reminder(db, log, chat_id=0))
+            asyncio.run(scheduler_service.send_medication_reminder(db, log))
 
         missed = scheduler_service.get_missed_medications(db)
         logger.info(f"Found {len(missed)} missed medications")

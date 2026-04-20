@@ -1,15 +1,15 @@
-from sqlalchemy import Column, BigInteger, String, DateTime, Integer
-from models.base import Base, TimestampMixin
+from sqlalchemy import Column, String, DateTime, Integer
+from models.base import Base, TimestampMixin, BIGINT_PRIMARY_KEY, table_args_with_schema
 
 
 class FailedNotification(Base, TimestampMixin):
     __tablename__ = "failed_notifications"
-    __table_args__ = ({"schema": "medication_reminder"},)
+    __table_args__ = table_args_with_schema()
 
-    id = Column(BigInteger, primary_key=True)
-    medication_log_id = Column(BigInteger, nullable=False)
-    course_item_id = Column(BigInteger, nullable=False)
-    telegram_message_id = Column(BigInteger, nullable=True)
+    id = Column(BIGINT_PRIMARY_KEY, primary_key=True)
+    medication_log_id = Column(BIGINT_PRIMARY_KEY, nullable=False)
+    course_item_id = Column(BIGINT_PRIMARY_KEY, nullable=False)
+    telegram_message_id = Column(BIGINT_PRIMARY_KEY, nullable=True)
     status = Column(String, nullable=False)
     error_message = Column(String, nullable=True)
     retry_count = Column(Integer, default=0)
@@ -21,9 +21,9 @@ class FailedNotification(Base, TimestampMixin):
 
 class SchedulerHeartbeat(Base, TimestampMixin):
     __tablename__ = "scheduler_heartbeat"
-    __table_args__ = ({"schema": "medication_reminder"},)
+    __table_args__ = table_args_with_schema()
 
-    id = Column(BigInteger, primary_key=True)
+    id = Column(BIGINT_PRIMARY_KEY, primary_key=True)
     scheduler_name = Column(String, nullable=False, unique=True)
     last_run = Column(DateTime, nullable=True)
 

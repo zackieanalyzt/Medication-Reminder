@@ -1,4 +1,5 @@
 import logging
+import inspect
 import time
 from functools import wraps
 from tenacity import retry, stop_after_attempt, wait_exponential
@@ -130,7 +131,9 @@ class HealthCheck:
     async def check(self, async_fn) -> bool:
         """Run health check."""
         try:
-            result = await async_fn() if hasattr(async_fn, "__call__") else async_fn
+            result = async_fn() if callable(async_fn) else async_fn
+            if inspect.isawaitable(result):
+                result = await result
             if result:
                 self.healthy = True
                 self.consecutive_failures = 0

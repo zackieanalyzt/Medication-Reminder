@@ -1,7 +1,7 @@
 import logging
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, or_
+from sqlalchemy import and_
 from database import get_db
 from models import Patient
 from schemas.patient import PatientCreate, PatientUpdate, PatientResponse
@@ -16,10 +16,11 @@ async def list_patients(
     db: Session = Depends(get_db),
     search: Optional[str] = Query(None, min_length=1),
     skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = Query(50, ge=1),
     sort: Optional[str] = Query("-created_at", regex="^-?[a-z_]+$"),
 ):
     """List patients with pagination, search, and sorting."""
+    limit = min(limit, 200)
     query = db.query(Patient).filter(Patient.deleted_at.is_(None))
 
     if search:

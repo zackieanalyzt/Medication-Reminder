@@ -22,6 +22,7 @@ class Settings(BaseSettings):
 
     telegram_bot_token: str = ""
     telegram_webhook_secret: str = ""
+    telegram_webhook_url: str = ""
 
     db_pool_size: int = 10
     db_max_overflow: int = 20

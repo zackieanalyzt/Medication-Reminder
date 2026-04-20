@@ -1,6 +1,6 @@
-from sqlalchemy import Column, BigInteger, Integer, String, ForeignKey, Time, Enum as SQLEnum, Numeric, LargeBinary
+from sqlalchemy import Column, Integer, String, ForeignKey, Time, Enum as SQLEnum, Numeric, LargeBinary
 from sqlalchemy.orm import relationship
-from models.base import Base, AuditMixin
+from models.base import Base, AuditMixin, BIGINT_PRIMARY_KEY, qualified_table_name, table_args_with_schema
 import enum
 
 
@@ -13,10 +13,10 @@ class MealTypeEnum(str, enum.Enum):
 
 class DoseTime(Base):
     __tablename__ = "dose_times"
-    __table_args__ = ({"schema": "medication_reminder"},)
+    __table_args__ = table_args_with_schema()
 
-    id = Column(BigInteger, primary_key=True)
-    patient_medication_id = Column(BigInteger, ForeignKey("medication_reminder.patient_medications.id", ondelete="CASCADE"), nullable=False)
+    id = Column(BIGINT_PRIMARY_KEY, primary_key=True)
+    patient_medication_id = Column(BIGINT_PRIMARY_KEY, ForeignKey(qualified_table_name("patient_medications.id"), ondelete="CASCADE"), nullable=False)
     time_of_day = Column(Time, nullable=False)
     meal_type = Column(SQLEnum(MealTypeEnum), nullable=True)
 
@@ -28,10 +28,10 @@ class DoseTime(Base):
 
 class PatientMedication(Base, AuditMixin):
     __tablename__ = "patient_medications"
-    __table_args__ = ({"schema": "medication_reminder"},)
+    __table_args__ = table_args_with_schema()
 
-    id = Column(BigInteger, primary_key=True)
-    patient_id = Column(BigInteger, ForeignKey("medication_reminder.patients.id", ondelete="CASCADE"), nullable=False)
+    id = Column(BIGINT_PRIMARY_KEY, primary_key=True)
+    patient_id = Column(BIGINT_PRIMARY_KEY, ForeignKey(qualified_table_name("patients.id"), ondelete="CASCADE"), nullable=False)
     medication_name_th = Column(String, nullable=False)
     strength = Column(String, nullable=True)
     dosage_form = Column(String, nullable=True)
@@ -44,7 +44,6 @@ class PatientMedication(Base, AuditMixin):
     patient = relationship("Patient", back_populates="medications")
     dose_times = relationship("DoseTime", back_populates="patient_medication", cascade="all, delete-orphan")
     medication_images = relationship("MedicationImage", back_populates="patient_medication", cascade="all, delete-orphan")
-    medication_logs = relationship("MedicationLog", back_populates="patient_medication", cascade="all, delete-orphan")
 
     def __repr__(self):
         return f"<PatientMedication(id={self.id}, medication_name_th={self.medication_name_th})>"
@@ -52,10 +51,10 @@ class PatientMedication(Base, AuditMixin):
 
 class MedicationImage(Base):
     __tablename__ = "medication_images"
-    __table_args__ = ({"schema": "medication_reminder"},)
+    __table_args__ = table_args_with_schema()
 
-    id = Column(BigInteger, primary_key=True)
-    patient_medication_id = Column(BigInteger, ForeignKey("medication_reminder.patient_medications.id", ondelete="CASCADE"), nullable=False)
+    id = Column(BIGINT_PRIMARY_KEY, primary_key=True)
+    patient_medication_id = Column(BIGINT_PRIMARY_KEY, ForeignKey(qualified_table_name("patient_medications.id"), ondelete="CASCADE"), nullable=False)
     image_url = Column(String(500), nullable=True)
     image_data = Column(LargeBinary, nullable=True)
 
